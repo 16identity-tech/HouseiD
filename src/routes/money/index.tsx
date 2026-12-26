@@ -6,6 +6,7 @@ import {
   getAccounts, getBills, getBudget, getCategories, getFlow, getGoals, getTransactions, getTrend, goalBalance,
 } from '@/lib/queries'
 import type { Bill } from '@/lib/queries'
+import type { BudgetActual } from '@/lib/types'
 import { money } from '@/lib/money'
 import { AccountCard, AddAccountCard } from '@/components/AccountCard'
 import Trend from '@/components/Trend'
@@ -38,6 +39,29 @@ export default function Money() {
     categories: useQuery({ queryKey: ['categories', id], queryFn: () => getCategories(id) }),
   }
 
+  // The planner nests its lines under groups (Home, Food, Children…). Roll the
+  // month's figures up to those groups and keep each line underneath, so a
+  // 37-line plan reads as ten.
+  const budgetGroups = React.useMemo(() => {
+    const cats = q.categories.data ?? []
+    const byId = new Map(cats.map(c => [c.id, c]))
+    const order = new Map(cats.filter(c => !c.parent_id).map(c => [c.name, c.sort_order]))
+    const groups = new Map<string, { name: string; allocated: number; actual: number; rows: BudgetActual[]; open: boolean }>()
+    for (const b of q.budget.data ?? []) {
+      const cat = byId.get(b.category_id)
+      const parent = cat?.parent_id ? byId.get(cat.parent_id) : undefined
+      const name = parent?.name ?? cat?.name ?? 'Other'
+      const g = groups.get(name) ?? { name, allocated: 0, actual: 0, rows: [], open: false }
+      g.allocated += Number(b.allocated)
+      g.actual += Number(b.actual)
+      g.rows.push(b)
+      groups.set(name, g)
+    }
+    for (const g of groups.values()) g.open = g.actual > g.allocated
+    return [...groups.values()].sort(
+      (a, b) => (order.get(a.name) ?? 99) - (order.get(b.name) ?? 99) || b.allocated - a.allocated)
+  }, [q.budget.data, q.categories.data])
+
   const error = Object.values(q).find(r => r.error)?.error
   if (error) return <ErrorNote error={error} />
   if (Object.values(q).some(r => r.isLoading)) {
@@ -63,29 +87,6 @@ export default function Money() {
     const el = deck.current
     if (el) el.scrollBy({ left: dir * 312, behavior: 'smooth' })
   }
-
-  // The planner nests its lines under groups (Home, Food, Children…). Roll the
-  // month's figures up to those groups and keep each line underneath, so a
-  // 37-line plan reads as ten.
-  const budgetGroups = React.useMemo(() => {
-    const cats = q.categories.data ?? []
-    const byId = new Map(cats.map(c => [c.id, c]))
-    const order = new Map(cats.filter(c => !c.parent_id).map(c => [c.name, c.sort_order]))
-    const groups = new Map<string, { name: string; allocated: number; actual: number; rows: typeof budget; open: boolean }>()
-    for (const b of budget) {
-      const cat = byId.get(b.category_id)
-      const parent = cat?.parent_id ? byId.get(cat.parent_id) : undefined
-      const name = parent?.name ?? cat?.name ?? 'Other'
-      const g = groups.get(name) ?? { name, allocated: 0, actual: 0, rows: [], open: false }
-      g.allocated += Number(b.allocated)
-      g.actual += Number(b.actual)
-      g.rows.push(b)
-      groups.set(name, g)
-    }
-    for (const g of groups.values()) g.open = g.actual > g.allocated
-    return [...groups.values()].sort(
-      (a, b) => (order.get(a.name) ?? 99) - (order.get(b.name) ?? 99) || b.allocated - a.allocated)
-  }, [budget, q.categories.data])
 
   return (
     <div className="space-y-5">

@@ -8,6 +8,7 @@ import { useAuth } from '@/auth/AuthProvider'
 import { useHousehold } from '@/household/HouseholdProvider'
 import { cn } from '@/lib/cn'
 import { daysLeft } from '@/lib/period'
+import RouteError from '@/components/RouteError'
 
 export const NAV = [
   { to: '/', label: 'Household overview', short: 'Home', icon: Home, end: true },
@@ -82,7 +83,7 @@ export default function AppShell() {
         </header>
 
         <main className="px-4 md:px-6 py-4 md:py-5 pb-28 md:pb-16 max-w-[1300px] w-full">
-          <Outlet />
+          <RouteError resetKey={location.pathname}><Outlet /></RouteError>
         </main>
       </div>
 
