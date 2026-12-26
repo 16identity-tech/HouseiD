@@ -21,14 +21,9 @@ export default function SignUp() {
     })
     if (error) { setError(error.message); setBusy(false); return }
 
-    // The profile row is the application's own copy of the account.
-    if (data.user) {
-      const { error: profileError } = await supabase.from('users')
-        .insert({ id: data.user.id, email, full_name: fullName })
-      if (profileError && !profileError.message.includes('duplicate')) {
-        setError(profileError.message); setBusy(false); return
-      }
-    }
+    // The profile row is created by a trigger on auth.users, not from here.
+    // With email confirmation on, sign-up returns no session, so this code
+    // would still be the anon role and has no rights to public.users.
     setBusy(false)
     if (data.session) navigate('/', { replace: true })
     else setSent(true)
