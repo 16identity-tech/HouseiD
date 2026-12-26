@@ -369,7 +369,7 @@ const ITEM_SELECT = `
   id, description, name, category_id, location_id, owner_member_id, acquisition, acquired_on,
   purchase_price, currency, condition, status, serial_number, primary_image_id,
   inventory_categories(name), locations(name), family_profiles(name),
-  item_images(id, storage_path),
+  item_images!item_images_item_id_fkey(id, storage_path),
   warranties(id, expires_on, provider),
   asset_valuations(amount, source, valued_on)`
 
@@ -595,7 +595,8 @@ export async function getLists(householdId: string): Promise<ShoppingList[]> {
 export async function getShoppingItems(householdId: string): Promise<ShoppingItem[]> {
   const { data, error } = await supabase.from('shopping_items')
     .select(`id, list_id, title, quantity, estimated_price, currency, priority, status,
-             category_id, for_member_id, need_id, inventory_category_id, family_profiles(name)`)
+             category_id, for_member_id, need_id, inventory_category_id,
+             family_profiles!shopping_items_for_member_id_fkey(name)`)
     .eq('household_id', householdId).order('created_at', { ascending: false })
   fail('Could not load the shopping items', error)
   return (data ?? []) as unknown as ShoppingItem[]
