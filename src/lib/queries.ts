@@ -130,53 +130,21 @@ export async function countRows(table: string, householdId: string) {
 export async function createHousehold(input: {
   name: string; currency: string; userId: string; fullName: string
 }): Promise<Household> {
-  const { data: household, error } = await supabase
-    .from('households')
-    .insert({ name: input.name, base_currency: input.currency, created_by: input.userId })
-    .select()
-    .single()
+  // One call. The database creates the household, the owner membership, the
+  // settings, your profile and the starting categories, rooms, lists and
+  // account in a single transaction — and takes the owner from the session
+  // rather than from anything sent here.
+  const { data: id, error } = await supabase.rpc('create_household', {
+    p_name: input.name,
+    p_currency: input.currency,
+    p_full_name: input.fullName,
+  })
   fail('Could not create the household', error)
 
-  const id = (household as Household).id
-  const steps = await Promise.all([
-    supabase.from('household_memberships')
-      .insert({ household_id: id, user_id: input.userId, role: 'owner', accepted_at: new Date().toISOString() }),
-    supabase.from('household_settings').insert({ household_id: id, currency: input.currency }),
-    supabase.from('family_profiles')
-      .insert({ household_id: id, user_id: input.userId, name: input.fullName, relationship: 'Adult', is_adult: true }),
-  ])
-  for (const step of steps) fail('Could not finish setting up the household', step.error)
-
-  await seedHousehold(id, input.currency)
+  const { data: household, error: readError } = await supabase
+    .from('households').select('*').eq('id', id as string).single()
+  fail('The household was created but could not be read back', readError)
   return household as Household
-}
-
-/**
- * A household with no categories, rooms or lists cannot record anything, so
- * setup lays down the ordinary ones. They are all editable afterwards.
- */
-export async function seedHousehold(householdId: string, currency: string) {
-  const budget = ['Rent', 'Groceries', 'Transport', 'Utilities', 'Children',
-    'Household supplies', 'Health', 'Savings', 'Household capital']
-  const durable = ['Appliances', 'Electronics', 'Furniture', 'Kitchenware', 'Clothing', 'Decor', 'Tools', 'Other']
-  const rooms = ['Kitchen', 'Living room', 'Main bedroom', 'Store']
-  const lists = ['Groceries', 'Household supplies', "Children's needs"]
-
-  const steps = await Promise.all([
-    supabase.from('budget_categories').insert(
-      budget.map((name, i) => ({ household_id: householdId, name, sort_order: i }))),
-    supabase.from('inventory_categories').insert([
-      ...durable.map((name, i) => ({ household_id: householdId, name, is_durable: true, sort_order: i })),
-      // Consumables generate spending but are never registered as assets.
-      { household_id: householdId, name: 'Groceries and consumables', is_durable: false, sort_order: 99 },
-    ]),
-    supabase.from('locations').insert(rooms.map((name, i) => ({ household_id: householdId, name, sort_order: i }))),
-    supabase.from('shopping_lists').insert(lists.map((name, i) => ({ household_id: householdId, name, sort_order: i }))),
-    supabase.from('financial_accounts').insert({
-      household_id: householdId, name: 'Cash', kind: 'cash', currency, opening_balance: 0, sort_order: 0,
-    }),
-  ])
-  for (const step of steps) fail('Could not lay down the starting categories', step.error)
 }
 
 export async function addFamilyMember(input: {
