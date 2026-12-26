@@ -219,10 +219,7 @@ export async function getTrend(householdId: string, months = 6) {
 
 // Money module -------------------------------------------------------------
 
-export type Category = {
-  id: string; name: string; is_income: boolean
-  parent_id: string | null; sort_order: number
-}
+export type Category = { id: string; name: string; is_income: boolean }
 export type Bill = {
   id: string; name: string; amount: number; currency: string; due_on: string
   status: 'scheduled' | 'due' | 'paid' | 'skipped' | 'cancelled'
@@ -237,10 +234,9 @@ export type Goal = {
 export async function getCategories(householdId: string): Promise<Category[]> {
   const { data, error } = await supabase
     .from('budget_categories')
-    .select('id, name, is_income, parent_id, sort_order')
+    .select('id, name, is_income')
     .eq('household_id', householdId)
     .eq('is_archived', false)
-    .order('sort_order')
     .order('name')
   fail('Could not load categories', error)
   return (data ?? []) as Category[]
@@ -852,121 +848,4 @@ export async function createGoal(input: {
     target_date: input.targetDate, account_id: input.accountId,
   })
   fail('Could not add that goal', error)
-}
-
-// ---------- categories as a two-level tree ----------
-// The planner groups its lines (Home, Food, Children…) and each line sits under
-// one. A group is a heading, never something you book against, so pickers show
-// the groups as headings and only the lines as choices.
-
-export type CategoryTree = { group: Category | null; items: Category[] }[]
-
-export function categoryTree(categories: Category[]): CategoryTree {
-  const groups = categories.filter(c => !c.parent_id)
-  const byParent = new Map<string, Category[]>()
-  for (const c of categories) {
-    if (!c.parent_id) continue
-    const list = byParent.get(c.parent_id) ?? []
-    list.push(c); byParent.set(c.parent_id, list)
-  }
-  const tree: CategoryTree = groups
-    .filter(g => (byParent.get(g.id) ?? []).length > 0)
-    .map(g => ({ group: g, items: byParent.get(g.id)! }))
-  // a flat household (no groups yet) still needs its categories offered
-  const loose = groups.filter(g => (byParent.get(g.id) ?? []).length === 0)
-  if (loose.length) tree.push({ group: null, items: loose })
-  return tree
-}
-
-/** Every category that can actually be booked against. */
-export function leafCategories(categories: Category[]): Category[] {
-  return categoryTree(categories).flatMap(t => t.items)
-}
-
-// ---------- the quarter ----------
-
-export type QuarterReport = {
-  months: { label: string; startsOn: string; income: number; spend: number }[]
-  lines: {
-    categoryId: string; name: string; group: string
-    planned: number; actual: number
-  }[]
-  income: number
-  spend: number
-  planned: number
-  transactions: number
-}
-
-export async function getQuarterReport(
-  householdId: string,
-  range: { startsOn: string; endsOn: string; months: { startsOn: string; label: string }[] },
-  categories: Category[],
-): Promise<QuarterReport> {
-  const [tx, budgets] = await Promise.all([
-    supabase.from('transactions')
-      .select('kind, amount, occurred_on, category_id')
-      .eq('household_id', householdId)
-      .gte('occurred_on', range.startsOn)
-      .lte('occurred_on', range.endsOn)
-      .in('kind', ['expense', 'income', 'refund']),
-    supabase.from('v_budget_actuals')
-      .select('category_id, category_name, starts_on, allocated')
-      .eq('household_id', householdId)
-      .gte('starts_on', range.startsOn)
-      .lte('starts_on', range.endsOn),
-  ])
-  fail('Could not load the quarter', tx.error)
-  fail('Could not load the quarter budget', budgets.error)
-
-  const nameOf = new Map(categories.map(c => [c.id, c]))
-  const groupOf = (id: string | null) => {
-    const c = id ? nameOf.get(id) : undefined
-    if (!c) return 'Uncategorised'
-    const parent = c.parent_id ? nameOf.get(c.parent_id) : undefined
-    return parent?.name ?? c.name
-  }
-
-  const months = range.months.map(m => ({ label: m.label, startsOn: m.startsOn, income: 0, spend: 0 }))
-  const monthOf = (date: string) => {
-    for (let i = months.length - 1; i >= 0; i--) if (date >= months[i].startsOn) return months[i]
-    return undefined
-  }
-
-  const actual = new Map<string, number>()
-  let income = 0, spend = 0
-  for (const t of tx.data ?? []) {
-    const amount = Number(t.amount)
-    const m = monthOf(t.occurred_on as string)
-    // a refund is spending handed back, so it reduces the category it came from
-    const signed = t.kind === 'refund' ? -amount : amount
-    if (t.kind === 'income') { income += amount; if (m) m.income += amount }
-    else {
-      spend += signed
-      if (m) m.spend += signed
-      if (t.category_id) actual.set(t.category_id, (actual.get(t.category_id) ?? 0) + signed)
-    }
-  }
-
-  const planned = new Map<string, { name: string; planned: number }>()
-  for (const b of budgets.data ?? []) {
-    const key = b.category_id as string
-    const row = planned.get(key) ?? { name: b.category_name as string, planned: 0 }
-    row.planned += Number(b.allocated)
-    planned.set(key, row)
-  }
-
-  const ids = new Set([...planned.keys(), ...actual.keys()])
-  const lines = [...ids].map(id => ({
-    categoryId: id,
-    name: planned.get(id)?.name ?? nameOf.get(id)?.name ?? 'Uncategorised',
-    group: groupOf(id),
-    planned: planned.get(id)?.planned ?? 0,
-    actual: actual.get(id) ?? 0,
-  })).sort((a, b) => b.actual - a.actual || b.planned - a.planned)
-
-  return {
-    months, lines, income, spend,
-    planned: [...planned.values()].reduce((t, r) => t + r.planned, 0),
-    transactions: (tx.data ?? []).length,
-  }
 }

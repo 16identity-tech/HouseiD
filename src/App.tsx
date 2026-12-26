@@ -11,7 +11,6 @@ import Dashboard from '@/routes/Dashboard'
 import Family from '@/routes/Family'
 import SettingsPage from '@/routes/Settings'
 import Money from '@/routes/money'
-import Reports from '@/routes/reports'
 import Inventory from '@/routes/inventory'
 import Shopping from '@/routes/shopping'
 import Planner from '@/routes/planner'
@@ -61,7 +60,6 @@ function HouseholdRoutes() {
       <Route element={<AppShell />}>
         <Route index element={<Dashboard />} />
         <Route path="money" element={<Money />} />
-        <Route path="reports" element={<Reports />} />
         <Route path="inventory" element={<Inventory />} />
         <Route path="family" element={<Family />} />
         <Route path="shopping" element={<Shopping />} />
