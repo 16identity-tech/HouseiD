@@ -11,11 +11,12 @@ import Dashboard from '@/routes/Dashboard'
 import Family from '@/routes/Family'
 import SettingsPage from '@/routes/Settings'
 import Money from '@/routes/money'
+import Reports from '@/routes/reports'
 import Inventory from '@/routes/inventory'
 import Shopping from '@/routes/shopping'
 import Planner from '@/routes/planner'
 import Documents from '@/routes/documents'
-import { Card, ErrorNote, Skeleton } from '@/components/ui'
+import { Card, ErrorNote } from '@/components/ui'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30_000, refetchOnWindowFocus: false } },
@@ -60,6 +61,7 @@ function HouseholdRoutes() {
       <Route element={<AppShell />}>
         <Route index element={<Dashboard />} />
         <Route path="money" element={<Money />} />
+        <Route path="reports" element={<Reports />} />
         <Route path="inventory" element={<Inventory />} />
         <Route path="family" element={<Family />} />
         <Route path="shopping" element={<Shopping />} />
@@ -73,11 +75,17 @@ function HouseholdRoutes() {
 }
 
 function FullPageLoading() {
+  // The same mark and sweep as the boot splash, so signing in and loading a
+  // household feel like one continuous wait rather than three different ones.
   return (
-    <div className="min-h-full p-5 space-y-3">
-      <Skeleton className="h-12" />
-      <Skeleton className="h-[110px]" />
-      <Skeleton className="h-[110px]" />
+    <div className="min-h-dvh flex flex-col items-center justify-center gap-7 bg-bg">
+      <img
+        src="/logo-lockup.png" alt="House Dengeal" width={560} height={183}
+        className="w-[min(260px,62vw)] h-auto"
+      />
+      <div className="h-0.5 w-[min(160px,40vw)] overflow-hidden rounded-sm bg-line">
+        <i className="block h-full w-2/5 rounded-sm bg-brand animate-sweep" />
+      </div>
     </div>
   )
 }

@@ -102,11 +102,17 @@ export function Select({ label, children, ...props }: React.SelectHTMLAttributes
   )
 }
 
-export function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: React.ReactNode; tone?: 'data' | 'warn' | 'ok' }) {
+export function Stat({ label, value, sub, tone, size = 'lg' }: {
+  label: string; value: string; sub?: React.ReactNode
+  tone?: 'data' | 'warn' | 'ok'
+  // 'sm' keeps six- and seven-figure sums on one line in a half-width card
+  size?: 'lg' | 'sm'
+}) {
   return (
     <Card className="p-4">
       <div className="label-xs">{label}</div>
-      <div className={cn('font-semibold text-[26px] leading-tight tracking-tight mt-2 num',
+      <div className={cn('font-semibold leading-tight tracking-tight mt-2 num tabular-nums',
+        size === 'sm' ? 'text-[19px]' : 'text-[26px]',
         tone === 'data' && 'text-data', tone === 'warn' && 'text-warn', tone === 'ok' && 'text-ok')}>{value}</div>
       {sub && <div className="text-xs text-muted mt-1">{sub}</div>}
     </Card>

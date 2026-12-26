@@ -2,7 +2,7 @@ import * as React from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   Home, Wallet, Boxes, Users, ShoppingCart, CalendarDays, FileText, MoreHorizontal,
-  ChevronLeft, ChevronRight, LogOut, Settings,
+  ChevronLeft, ChevronRight, LogOut, Settings, ChartNoAxesColumn,
 } from 'lucide-react'
 import { useAuth } from '@/auth/AuthProvider'
 import { useHousehold } from '@/household/HouseholdProvider'
@@ -12,6 +12,7 @@ import { daysLeft } from '@/lib/period'
 export const NAV = [
   { to: '/', label: 'Household overview', short: 'Home', icon: Home, end: true },
   { to: '/money', label: 'Money', short: 'Money', icon: Wallet },
+  { to: '/reports', label: 'Reports', short: 'Reports', icon: ChartNoAxesColumn },
   { to: '/inventory', label: 'Home inventory', short: 'Items', icon: Boxes },
   { to: '/family', label: 'Family spaces', short: 'Family', icon: Users },
   { to: '/shopping', label: 'Shopping', short: 'Shop', icon: ShoppingCart },

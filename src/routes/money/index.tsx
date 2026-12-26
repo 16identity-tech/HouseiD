@@ -64,6 +64,29 @@ export default function Money() {
     if (el) el.scrollBy({ left: dir * 312, behavior: 'smooth' })
   }
 
+  // The planner nests its lines under groups (Home, Food, Children…). Roll the
+  // month's figures up to those groups and keep each line underneath, so a
+  // 37-line plan reads as ten.
+  const budgetGroups = React.useMemo(() => {
+    const cats = q.categories.data ?? []
+    const byId = new Map(cats.map(c => [c.id, c]))
+    const order = new Map(cats.filter(c => !c.parent_id).map(c => [c.name, c.sort_order]))
+    const groups = new Map<string, { name: string; allocated: number; actual: number; rows: typeof budget; open: boolean }>()
+    for (const b of budget) {
+      const cat = byId.get(b.category_id)
+      const parent = cat?.parent_id ? byId.get(cat.parent_id) : undefined
+      const name = parent?.name ?? cat?.name ?? 'Other'
+      const g = groups.get(name) ?? { name, allocated: 0, actual: 0, rows: [], open: false }
+      g.allocated += Number(b.allocated)
+      g.actual += Number(b.actual)
+      g.rows.push(b)
+      groups.set(name, g)
+    }
+    for (const g of groups.values()) g.open = g.actual > g.allocated
+    return [...groups.values()].sort(
+      (a, b) => (order.get(a.name) ?? 99) - (order.get(b.name) ?? 99) || b.allocated - a.allocated)
+  }, [budget, q.categories.data])
+
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -123,27 +146,45 @@ export default function Money() {
                   onDone={() => void q.budget.refetch()} />
               </div>
             : <>
-                {budget.map(b => {
-                  const over = Number(b.actual) > Number(b.allocated)
-                  return (
-                    <Row key={b.budget_id}>
+                {budgetGroups.map(g => (
+                  <details key={g.name} className="border-b border-line last:border-0" open={g.open}>
+                    <summary className="flex items-center gap-3 px-4 py-3 cursor-pointer list-none hover:bg-surface/60">
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium truncate">{b.category_name}</div>
-                        <Bar value={Number(b.actual)} max={Number(b.allocated)} over={over} />
+                        <div className="text-sm font-medium truncate">{g.name}</div>
+                        <Bar value={g.actual} max={g.allocated} over={g.actual > g.allocated} />
                       </div>
                       <div className="text-right min-w-[146px]">
                         <div className="text-sm font-semibold num">
-                          {money(Number(b.actual), currency)}{' '}
-                          <span className="text-muted font-normal">/ {money(Number(b.allocated), currency)}</span>
+                          {money(g.actual, currency)}{' '}
+                          <span className="text-muted font-normal">/ {money(g.allocated, currency)}</span>
                         </div>
-                        <div className={`text-[11px] num ${over ? 'text-danger' : 'text-muted'}`}>
-                          {over ? `${money(Number(b.actual) - Number(b.allocated), currency)} over`
-                                : `${money(Number(b.remaining), currency)} left`}
+                        <div className={`text-[11px] num ${g.actual > g.allocated ? 'text-danger' : 'text-muted'}`}>
+                          {g.actual > g.allocated
+                            ? `${money(g.actual - g.allocated, currency)} over`
+                            : `${money(g.allocated - g.actual, currency)} left`}
                         </div>
                       </div>
-                    </Row>
-                  )
-                })}
+                    </summary>
+                    {g.rows.map(b => {
+                      const over = Number(b.actual) > Number(b.allocated)
+                      return (
+                        <Row key={b.budget_id} className="pl-8 bg-surface/40">
+                          <div className="flex-1 min-w-0 text-sm truncate">{b.category_name}</div>
+                          <div className="text-right min-w-[146px]">
+                            <div className="text-sm num">
+                              {money(Number(b.actual), currency)}{' '}
+                              <span className="text-muted">/ {money(Number(b.allocated), currency)}</span>
+                            </div>
+                            <div className={`text-[11px] num ${over ? 'text-danger' : 'text-muted'}`}>
+                              {over ? `${money(Number(b.actual) - Number(b.allocated), currency)} over`
+                                    : `${money(Number(b.remaining), currency)} left`}
+                            </div>
+                          </div>
+                        </Row>
+                      )
+                    })}
+                  </details>
+                ))}
                 <Row className="bg-surface">
                   <div className="flex-1 text-sm font-medium">Total</div>
                   <div className="text-right">

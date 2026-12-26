@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   addContribution, createAccount, createBill, createGoal, createTransaction, goalBalance,
   openBudgetPeriod, payBill, saveBudgets,
-  type Bill, type Category, type Goal,
+  categoryTree, leafCategories, type Bill, type Category, type Goal,
 } from '@/lib/queries'
 import type { Period } from '@/lib/period'
 import type { AccountBalance, BudgetActual } from '@/lib/types'
@@ -33,13 +33,30 @@ function useMoneyMutation<T>(fn: (input: T) => Promise<unknown>, onDone: () => v
 const Err = ({ e }: { e: unknown }) =>
   e ? <p className="text-sm text-danger mb-3">{e instanceof Error ? e.message : 'That did not save.'}</p> : null
 
+
+/** The planner's groups as headings, with only the lines beneath them pickable. */
+function CategoryOptions({ categories }: { categories: Category[] }) {
+  return (
+    <>
+      {categoryTree(categories).map((t, i) =>
+        t.group
+          ? <optgroup key={t.group.id} label={t.group.name}>
+              {t.items.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </optgroup>
+          : <React.Fragment key={`loose-${i}`}>
+              {t.items.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </React.Fragment>)}
+    </>
+  )
+}
+
 export function TransactionDialog({
   householdId, accounts, categories, onClose,
 }: { householdId: string; accounts: AccountBalance[]; categories: Category[]; onClose: () => void }) {
   const [kind, setKind] = React.useState<'expense' | 'income' | 'transfer' | 'refund'>('expense')
   const [description, setDescription] = React.useState('')
   const [amount, setAmount] = React.useState('')
-  const [categoryId, setCategoryId] = React.useState(categories[0]?.id ?? '')
+  const [categoryId, setCategoryId] = React.useState(leafCategories(categories)[0]?.id ?? '')
   const [accountId, setAccountId] = React.useState(accounts[0]?.account_id ?? '')
   const [toAccountId, setToAccountId] = React.useState(accounts[1]?.account_id ?? '')
   const [occurredOn, setOccurredOn] = React.useState(new Date().toISOString().slice(0, 10))
@@ -68,7 +85,7 @@ export function TransactionDialog({
              onChange={e => setAmount(e.target.value)} />
       {!transfer && (
         <Select label="Category" value={categoryId} onChange={e => setCategoryId(e.target.value)}>
-          {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          <CategoryOptions categories={categories} />
         </Select>
       )}
       <Select label={transfer ? 'From account' : 'Account'} value={accountId} onChange={e => setAccountId(e.target.value)}>
@@ -284,7 +301,7 @@ export function BillDialog({ householdId, categories, accounts, onClose }: {
   const [name, setName] = React.useState('')
   const [amount, setAmount] = React.useState('')
   const [dueOn, setDueOn] = React.useState(new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10))
-  const [categoryId, setCategoryId] = React.useState(categories[0]?.id ?? '')
+  const [categoryId, setCategoryId] = React.useState(leafCategories(categories)[0]?.id ?? '')
   const [accountId, setAccountId] = React.useState(accounts[0]?.account_id ?? '')
   const save = useMoneyMutation(createBill, onClose)
 
@@ -296,7 +313,7 @@ export function BillDialog({ householdId, categories, accounts, onClose }: {
         <Field label="Due" type="date" value={dueOn} onChange={e => setDueOn(e.target.value)} />
       </div>
       <Select label="Budget category" value={categoryId} onChange={e => setCategoryId(e.target.value)}>
-        {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        <CategoryOptions categories={categories} />
       </Select>
       <Select label="Usually paid from" value={accountId} onChange={e => setAccountId(e.target.value)}>
         {accounts.map(a => <option key={a.account_id} value={a.account_id}>{a.name}</option>)}
