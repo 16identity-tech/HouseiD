@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face{font-family:'Satoshi';src:url('/fonts/Satoshi-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Satoshi';src:url('/fonts/Satoshi-Medium.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'Satoshi';src:url('/fonts/Satoshi-Bold.woff2') format('woff2');font-weight:600 700;font-style:normal;font-display:swap}
+
+/* House Dengeal design tokens. Change a colour here and nowhere else. */
+:root{
+  --bg:#101112;        /* canvas  */
+  --bg2:#181A1B;       /* surface */
+  --card:#202324;      /* cards   */
+  --card2:#262A2B;     /* raised  */
+  --accent:#FF4B3A;    /* brand: buttons, active nav, links. Never data. */
+  --data:#C7F36B;      /* data: charts, bars, progress. Never a button.  */
+  --text:#F4F4EF;
+  --muted:#929997;
+  --border:#303536;
+  --ok:#65C98A;
+  --warn:#E9B65B;
+  --danger:#E56F70;
+  color-scheme:dark;
+}
+
+@layer base{
+  html,body,#root{height:100%}
+  body{
+    @apply bg-bg text-ink font-sans antialiased;
+    font-size:15px;
+  }
+  h1,h2,h3,h4{ @apply font-semibold tracking-tight; text-wrap:balance }
+  :focus-visible{ outline:2px solid var(--accent); outline-offset:2px; border-radius:6px }
+  .num{ font-variant-numeric:tabular-nums }
+}
+
+@layer components{
+  .label-xs{ @apply font-mono text-[11px] uppercase tracking-[0.09em] text-muted font-medium }
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
