@@ -1,3 +1,4 @@
+import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useHousehold } from '@/household/HouseholdProvider'
@@ -7,9 +8,12 @@ import {
 import Trend from '@/components/Trend'
 import { money, pct } from '@/lib/money'
 import { daysLeft } from '@/lib/period'
-import { Bar, Card, CardHead, ErrorNote, EstimateTag, Pill, Row, Skeleton, Stat } from '@/components/ui'
+import {
+  Bar, Card, CardHead, ErrorNote, EstimateTag, HeroCard, Pill, Row, Segmented, Skeleton,
+} from '@/components/ui'
 
 export default function Dashboard() {
+  const [range, setRange] = React.useState<'12' | '6' | '3' | '1'>('6')
   const { household, period } = useHousehold()
   const id = household!.id
   const currency = household!.base_currency
@@ -68,24 +72,96 @@ export default function Dashboard() {
     )
   }
 
+  const trendShown = (q.trend.data ?? []).slice(-Number(range))
+  // The three largest accounts, so the hero says where the money actually is.
+  const accountRows = [...(q.accounts.data ?? [])]
+    .sort((a, b) => Number(b.balance) - Number(a.balance)).slice(0, 3)
+
   return (
     <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Available funds" value={money(funds, currency)}
-              sub={`${(q.accounts.data ?? []).length} accounts · savings held apart`} />
-        <Stat label="Allocated" value={money(allocated, currency)} sub={`${budget.length} categories`} />
-        <Stat label="Spent" value={money(spent, currency)}
-              sub={<><Bar value={spent} max={allocated} over={spent > allocated} />
-                   <span className="block mt-1">{pct(spent, allocated)}% of allocation</span></>} />
-        <Stat label="Remaining" value={money(allocated - spent, currency)}
-              tone={allocated - spent < allocated * 0.12 ? 'warn' : 'data'}
-              sub={`${daysLeft(period)} days left`} />
-      </div>
+      <div className="grid gap-4 xl:grid-cols-[1.7fr_1fr]">
+        <Card className="p-5 sm:p-6">
+          <div className="flex items-start gap-4 flex-wrap">
+            <div className="min-w-0">
+              <div className="label-xs">Available funds</div>
+              <div className="mt-2 flex items-baseline gap-3 flex-wrap">
+                <span className="text-[32px] sm:text-[40px] font-semibold leading-none tracking-tight num tabular-nums">
+                  {money(funds, currency)}
+                </span>
+                <Pill tone={spent <= allocated ? 'ok' : 'danger'}>
+                  {pct(spent, allocated)}% of the plan spent
+                </Pill>
+              </div>
+              <p className="text-xs text-muted mt-2">
+                Across {(q.accounts.data ?? []).length} accounts · savings held apart
+              </p>
+            </div>
+            <Segmented className="ml-auto" value={range} onChange={setRange}
+              options={[{ value: '12', label: '1 year' }, { value: '6', label: '6 month' },
+                        { value: '3', label: '3 month' }, { value: '1', label: '1 month' }]} />
+          </div>
 
-      <Card className="p-4">
-        <div className="label-xs">Income against expenditure</div>
-        <Trend data={q.trend.data ?? []} currency={currency} />
-      </Card>
+          <Trend data={trendShown} currency={currency} />
+
+          <div className="flex items-center gap-5 mt-1 text-xs text-muted">
+            <span className="inline-flex items-center gap-2">
+              <i className="w-2.5 h-2.5 rounded-[3px]" style={{ background: 'var(--data)' }} />Income
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <i className="w-2.5 h-2.5 rounded-[3px] border border-muted" />Spending
+            </span>
+          </div>
+        </Card>
+
+        <HeroCard className="p-5 sm:p-6 flex flex-col">
+          <div className="flex items-center gap-3">
+            <div className="font-mono text-[11px] uppercase tracking-[0.09em] text-white/70 flex-1">
+              {period.label}
+            </div>
+            <span className="rounded-full bg-black/25 px-2.5 py-1 text-[11px] font-medium">
+              {daysLeft(period)} days left
+            </span>
+          </div>
+
+          <div className="mt-5">
+            <div className="text-[13px] text-white/75">Left to spend</div>
+            <div className="text-[30px] sm:text-[34px] font-semibold leading-none tracking-tight num tabular-nums mt-1.5">
+              {money(allocated - spent, currency)}
+            </div>
+          </div>
+
+          <div className="h-1.5 rounded-full bg-black/25 overflow-hidden mt-5">
+            <div className="h-full rounded-full bg-white/90 transition-[width] duration-500"
+                 style={{ width: `${Math.min(100, pct(spent, allocated))}%` }} />
+          </div>
+          <div className="flex justify-between text-[11px] text-white/75 mt-2 num">
+            <span>{money(spent, currency)} spent</span>
+            <span>{money(allocated, currency)} planned</span>
+          </div>
+
+          <div className="mt-6 space-y-1.5">
+            {accountRows.map(a => (
+              <div key={a.account_id} className="flex items-center gap-3 rounded-xl bg-black/20 px-3 py-2.5">
+                <span className="text-[13px] flex-1 truncate">{a.name}</span>
+                <span className="text-[13px] font-semibold num tabular-nums">
+                  {money(Number(a.balance), currency)}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 mt-auto pt-5">
+            <Link to="/money"
+              className="h-11 rounded-full bg-black/25 hover:bg-black/35 transition grid place-items-center text-sm font-medium">
+              Record a payment
+            </Link>
+            <Link to="/reports"
+              className="h-11 rounded-full bg-white text-[#2A1510] hover:bg-white/90 transition grid place-items-center text-sm font-semibold">
+              Reports
+            </Link>
+          </div>
+        </HeroCard>
+      </div>
 
       <div className="grid gap-3 lg:grid-cols-[1.55fr_1fr]">
         <Card className="p-0">

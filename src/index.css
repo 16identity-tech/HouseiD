@@ -8,15 +8,18 @@
 
 /* House Dengeal design tokens. Change a colour here and nowhere else. */
 :root{
-  --bg:#101112;        /* canvas  */
-  --bg2:#181A1B;       /* surface */
-  --card:#202324;      /* cards   */
-  --card2:#262A2B;     /* raised  */
+  /* The canvas is warm rather than neutral: a trace of red in every grey, so
+     the brand sits in the room instead of on top of it. */
+  --bg:#141110;        /* canvas  */
+  --bg2:#1C1816;       /* surface */
+  --card:#231E1B;      /* cards   */
+  --card2:#2B2521;     /* raised  */
   --accent:#FF4B3A;    /* brand: buttons, active nav, links. Never data. */
+  --accent2:#FF8A3A;   /* the warm end of the brand, for gradients only.  */
   --data:#C7F36B;      /* data: charts, bars, progress. Never a button.  */
-  --text:#F4F4EF;
-  --muted:#929997;
-  --border:#303536;
+  --text:#F6F2EE;
+  --muted:#9A908A;
+  --border:#332C28;
   --ok:#65C98A;
   --warn:#E9B65B;
   --danger:#E56F70;
@@ -36,6 +39,20 @@
 
 @layer components{
   .label-xs{ @apply font-mono text-[11px] uppercase tracking-[0.09em] text-muted font-medium }
+
+  /* A card reads as a raised slab: a hairline that catches light along the top
+     edge, and a shadow soft enough to be felt rather than seen. */
+  .slab{
+    background:var(--card);
+    border:1px solid var(--border);
+    box-shadow:0 1px 0 rgba(255,255,255,.035) inset, 0 12px 28px -18px rgba(0,0,0,.9);
+  }
+  /* The brand, used as a surface rather than a dot of colour. */
+  .brand-wash{
+    background:
+      radial-gradient(120% 140% at 12% 0%, rgba(255,160,90,.95) 0%, rgba(255,120,58,.92) 32%, rgba(214,58,38,.95) 68%, rgba(150,34,24,.97) 100%);
+  }
+  .brand-glow{ box-shadow:0 18px 50px -22px rgba(255,100,55,.75) }
 }
 
 @media (prefers-reduced-motion:reduce){

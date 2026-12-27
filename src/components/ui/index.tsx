@@ -6,17 +6,18 @@ import { cn } from '@/lib/cn'
 // here rather than pulled in, so every class is visible and on-token.
 
 const button = cva(
-  'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition disabled:opacity-50 disabled:pointer-events-none',
+  'inline-flex items-center justify-center gap-2 rounded-full font-medium transition-[filter,background,border,transform] active:scale-[.985] disabled:opacity-50 disabled:pointer-events-none',
   {
     variants: {
       variant: {
-        // Brand red is for actions only.
-        primary: 'bg-brand text-[#101112] font-semibold hover:brightness-110',
-        secondary: 'bg-card2 border border-line hover:border-[#454a4b]',
+        // Brand red is for actions only. As a surface it runs warm, so a
+        // button carries the same light as the hero card.
+        primary: 'brand-wash text-white font-semibold shadow-[0_10px_24px_-14px_rgba(255,100,55,.9)] hover:brightness-[1.07]',
+        secondary: 'bg-card2 border border-line hover:border-[#4a403a] hover:bg-[#312a26]',
         ghost: 'text-muted hover:text-ink hover:bg-card',
         danger: 'bg-danger/15 text-danger border border-danger/30 hover:bg-danger/20',
       },
-      size: { sm: 'h-8 px-3 text-xs', md: 'h-10 px-4 text-sm', lg: 'h-11 px-5 text-[15px] w-full' },
+      size: { sm: 'h-8 px-3.5 text-xs', md: 'h-10 px-5 text-sm', lg: 'h-12 px-6 text-[15px] w-full' },
     },
     defaultVariants: { variant: 'primary', size: 'md' },
   },
@@ -33,12 +34,34 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 Button.displayName = 'Button'
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('bg-card border border-line rounded-xl', className)} {...props} />
+  return <div className={cn('slab rounded-2xl', className)} {...props} />
+}
+
+/** A card that is the brand itself — one per screen at most. */
+export function HeroCard({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn('brand-wash brand-glow rounded-2xl text-white', className)} {...props} />
+}
+
+/** The pill row used to switch a range or a view. */
+export function Segmented<T extends string>({ value, onChange, options, className }: {
+  value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; className?: string
+}) {
+  return (
+    <div className={cn('inline-flex items-center gap-0.5 rounded-full bg-bg/60 p-1 border border-line', className)}>
+      {options.map(o => (
+        <button key={o.value} onClick={() => onChange(o.value)}
+          className={cn('rounded-full px-3 h-7 text-xs font-medium transition',
+            o.value === value ? 'bg-card2 text-ink shadow-[0_1px_0_rgba(255,255,255,.05)_inset]' : 'text-muted hover:text-ink')}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
 }
 
 export function CardHead({ title, action }: { title: string; action?: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3 px-4 py-3 border-b border-line">
+    <div className="flex items-center gap-3 px-5 py-3.5 border-b border-line">
       <h3 className="label-xs flex-1">{title}</h3>
       {action}
     </div>
@@ -46,10 +69,10 @@ export function CardHead({ title, action }: { title: string; action?: React.Reac
 }
 
 export function Row({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('flex items-center gap-3 px-4 py-3 border-b border-line last:border-0', className)} {...props} />
+  return <div className={cn('flex items-center gap-3 px-5 py-3.5 border-b border-line last:border-0', className)} {...props} />
 }
 
-const pill = cva('inline-flex items-center rounded-lg border px-2 py-[3px] text-2xs font-medium whitespace-nowrap', {
+const pill = cva('inline-flex items-center rounded-full border px-2.5 py-[3px] text-2xs font-medium whitespace-nowrap', {
   variants: {
     tone: {
       neutral: 'bg-card2 border-line text-muted',
@@ -70,9 +93,14 @@ export function Pill({ tone, className, ...props }: React.HTMLAttributes<HTMLSpa
 export function Bar({ value, max, over }: { value: number; max: number; over?: boolean }) {
   const w = max <= 0 ? 0 : Math.min(100, Math.round((value / max) * 100))
   return (
-    <div className="h-[5px] rounded bg-bg overflow-hidden mt-2.5">
-      <div className="h-full rounded transition-[width] duration-500"
-           style={{ width: `${w}%`, background: over ? 'var(--danger)' : 'var(--data)' }} />
+    <div className="h-[6px] rounded-full bg-bg/80 overflow-hidden mt-2.5">
+      <div className="h-full rounded-full transition-[width] duration-500"
+           style={{
+             width: `${w}%`,
+             background: over
+               ? 'linear-gradient(90deg, #C2453F, var(--danger))'
+               : 'linear-gradient(90deg, #7FB84A, var(--data))',
+           }} />
     </div>
   )
 }
@@ -109,7 +137,7 @@ export function Stat({ label, value, sub, tone, size = 'lg' }: {
   size?: 'lg' | 'sm'
 }) {
   return (
-    <Card className="p-4">
+    <Card className="p-5">
       <div className="label-xs">{label}</div>
       <div className={cn('font-semibold leading-tight tracking-tight mt-2 num tabular-nums',
         size === 'sm' ? 'text-[19px]' : 'text-[26px]',

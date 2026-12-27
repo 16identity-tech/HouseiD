@@ -33,9 +33,9 @@ export default function AppShell() {
   return (
     <div className="min-h-full md:grid md:grid-cols-[230px_1fr]">
       {/* Desktop rail */}
-      <aside className="hidden md:flex flex-col gap-5 bg-surface border-r border-line p-5 sticky top-0 h-screen">
+      <aside className="hidden md:flex flex-col gap-5 bg-surface border-r border-line p-4 sticky top-0 h-screen">
         <div className="flex items-center gap-2.5 px-1.5">
-          <div className="w-7 h-7 rounded-lg bg-brand text-[#101112] grid place-items-center font-bold text-sm">H</div>
+          <img src="/logo-mark.png" alt="" className="w-9 h-9 rounded-xl object-contain" />
           <div className="min-w-0">
             <div className="font-semibold text-sm leading-tight truncate">{household?.name ?? 'House Dengeal'}</div>
             <div className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">Household</div>
@@ -45,8 +45,10 @@ export default function AppShell() {
           {NAV.map(item => (
             <NavLink key={item.to} to={item.to} end={item.end}
               className={({ isActive }) => cn(
-                'flex items-center gap-3 px-2.5 py-2.5 rounded-lg text-sm font-medium transition',
-                isActive ? 'bg-brand/[0.13] text-brand' : 'text-muted hover:bg-card hover:text-ink')}>
+                'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition',
+                isActive
+                  ? 'brand-wash text-white shadow-[0_10px_22px_-16px_rgba(255,100,55,.9)]'
+                  : 'text-muted hover:bg-card hover:text-ink')}>
               <item.icon size={17} strokeWidth={1.6} />
               {item.label}
             </NavLink>
@@ -54,8 +56,10 @@ export default function AppShell() {
         </nav>
         <div className="mt-auto flex flex-col gap-px">
           <NavLink to="/settings" className={({ isActive }) => cn(
-            'flex items-center gap-3 px-2.5 py-2.5 rounded-lg text-sm font-medium transition',
-            isActive ? 'bg-brand/[0.13] text-brand' : 'text-muted hover:bg-card hover:text-ink')}>
+            'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition',
+            isActive
+              ? 'brand-wash text-white shadow-[0_10px_22px_-16px_rgba(255,100,55,.9)]'
+              : 'text-muted hover:bg-card hover:text-ink')}>
             <Settings size={17} strokeWidth={1.6} />Settings
           </NavLink>
           <button onClick={() => void signOut()}
