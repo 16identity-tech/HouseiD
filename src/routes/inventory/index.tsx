@@ -35,7 +35,10 @@ export default function Inventory() {
   if (items.isLoading) return <Skeleton className="h-64" />
 
   const all = items.data ?? []
-  if (!all.length) {
+  // Without `&& !registering` the empty state keeps rendering after the button
+  // is pressed, and the dialog below never mounts — a dead button, and the only
+  // one a new household ever sees. Documents and the planner guard it the same way.
+  if (!all.length && !registering) {
     return <Empty title="Nothing registered yet"
       body="Register what the household owns, room by room. A photograph and what you paid are enough to start."
       action={can.write ? <Button onClick={() => setRegistering(true)}>Register an item</Button> : undefined} />

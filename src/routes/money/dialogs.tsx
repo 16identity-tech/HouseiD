@@ -51,12 +51,16 @@ function CategoryOptions({ categories }: { categories: Category[] }) {
 }
 
 export function TransactionDialog({
-  householdId, accounts, categories, onClose,
-}: { householdId: string; accounts: AccountBalance[]; categories: Category[]; onClose: () => void }) {
+  householdId, accounts, categories, onClose, preset,
+}: {
+  householdId: string; accounts: AccountBalance[]; categories: Category[]; onClose: () => void
+  /** Opened from a budget line: that category is chosen, with where it stands. */
+  preset?: { categoryId: string; name: string; standing: string }
+}) {
   const [kind, setKind] = React.useState<'expense' | 'income' | 'transfer' | 'refund'>('expense')
   const [description, setDescription] = React.useState('')
   const [amount, setAmount] = React.useState('')
-  const [categoryId, setCategoryId] = React.useState(leafCategories(categories)[0]?.id ?? '')
+  const [categoryId, setCategoryId] = React.useState(preset?.categoryId ?? leafCategories(categories)[0]?.id ?? '')
   const [accountId, setAccountId] = React.useState(accounts[0]?.account_id ?? '')
   const [toAccountId, setToAccountId] = React.useState(accounts[1]?.account_id ?? '')
   const [occurredOn, setOccurredOn] = React.useState(new Date().toISOString().slice(0, 10))
@@ -72,7 +76,10 @@ export function TransactionDialog({
     : null
 
   return (
-    <Dialog title="Record a transaction" onClose={onClose}>
+    <Dialog title={preset ? `Pay towards ${preset.name}` : 'Record a transaction'} onClose={onClose}>
+      {preset && (
+        <p className="text-xs text-muted -mt-1 mb-3.5">{preset.standing}</p>
+      )}
       <Select label="Type" value={kind} onChange={e => setKind(e.target.value as typeof kind)}>
         <option value="expense">Expense</option>
         <option value="income">Income</option>

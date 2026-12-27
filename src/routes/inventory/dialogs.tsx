@@ -10,11 +10,11 @@ import { money } from '@/lib/money'
 import { Button, Dialog, Field, Pill, Select } from '@/components/ui'
 import { ItemThumb } from './ItemThumb'
 
-function useItemMutation<T>(fn: (input: T) => Promise<unknown>, done: () => void) {
+function useItemMutation<T, R = unknown>(fn: (input: T) => Promise<R>, done: (result: R) => void) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: fn,
-    onSuccess: async () => {
+    onSuccess: async (result: R) => {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['items'] }),
         qc.invalidateQueries({ queryKey: ['assets'] }),
@@ -22,7 +22,7 @@ function useItemMutation<T>(fn: (input: T) => Promise<unknown>, done: () => void
         qc.invalidateQueries({ queryKey: ['tx'] }),
         qc.invalidateQueries({ queryKey: ['budget'] }),
       ])
-      done()
+      done(result)
     },
   })
 }
@@ -47,7 +47,13 @@ export function RegisterDialog({
   const [condition, setCondition] = React.useState('good')
   const [serial, setSerial] = React.useState('')
   const [warranty, setWarranty] = React.useState('')
-  const save = useItemMutation(createItem, onClose)
+  const [photoWarning, setPhotoWarning] = React.useState<string | null>(null)
+  const save = useItemMutation(createItem, result => {
+    // The item is in the catalogue either way. Only a failed photograph keeps
+    // the dialog open, so the message is not lost on the way out.
+    if (result.photoError) setPhotoWarning(result.photoError)
+    else onClose()
+  })
 
   function pick(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]
@@ -97,7 +103,14 @@ export function RegisterDialog({
         The figure recorded today is an estimate. Only a professional appraisal is ever labelled a valuation.
       </p>
       <Err e={save.error} />
-      <Button size="lg" disabled={save.isPending || !name.trim()}
+      {photoWarning && (
+        <div className="rounded-lg border border-warn/30 bg-warn/10 p-3 mb-3">
+          <p className="text-sm text-warn">“{name.trim()}” is in the catalogue, but the photograph did not upload.</p>
+          <p className="text-xs text-muted mt-1">{photoWarning}</p>
+          <Button variant="secondary" size="sm" className="mt-2.5" onClick={onClose}>Done</Button>
+        </div>
+      )}
+      <Button size="lg" disabled={save.isPending || !!photoWarning || !name.trim()}
         onClick={() => save.mutate({
           householdId, name: name.trim(), categoryId: categoryId || null, locationId: locationId || null,
           ownerMemberId: owner || null, acquisition, acquiredOn,

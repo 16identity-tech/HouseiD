@@ -8,6 +8,7 @@ import {
 import type { Bill } from '@/lib/queries'
 import type { BudgetActual } from '@/lib/types'
 import { money } from '@/lib/money'
+import { cn } from '@/lib/cn'
 import { AccountCard, AddAccountCard } from '@/components/AccountCard'
 import Trend from '@/components/Trend'
 import { Bar, Button, Card, CardHead, ErrorNote, Pill, Row, Skeleton, Stat } from '@/components/ui'
@@ -17,6 +18,7 @@ import {
 } from './dialogs'
 
 type Open = null | { kind: 'tx' } | { kind: 'budget' } | { kind: 'bill'; bill: Bill }
+  | { kind: 'pay'; categoryId: string; name: string; standing: string }
   | { kind: 'goal' } | { kind: 'account' } | { kind: 'newbill' } | { kind: 'newgoal' }
 
 export default function Money() {
@@ -132,7 +134,9 @@ export default function Money() {
       <section>
         <div className="flex items-baseline gap-2.5 mb-3">
           <h2 className="text-base">Budget</h2>
-          <p className="text-xs text-muted">Allocation is set independently of spending</p>
+          <p className="text-xs text-muted">
+            {can.write ? 'Tap a line to record what you have paid' : 'Allocation is set independently of spending'}
+          </p>
           {can.administer && budget.length > 0 && (
             <Button variant="secondary" size="sm" className="ml-auto" onClick={() => setOpen({ kind: 'budget' })}>
               Edit allocations
@@ -169,7 +173,16 @@ export default function Money() {
                     {g.rows.map(b => {
                       const over = Number(b.actual) > Number(b.allocated)
                       return (
-                        <Row key={b.budget_id} className="pl-8 bg-surface/40">
+                        <Row key={b.budget_id}
+                          className={cn('pl-8 bg-surface/40', can.write && 'cursor-pointer hover:bg-surface active:bg-surface')}
+                          onClick={can.write ? () => setOpen({
+                            kind: 'pay',
+                            categoryId: b.category_id,
+                            name: b.category_name,
+                            standing: Number(b.allocated) > 0
+                              ? `${money(Number(b.actual), currency)} of ${money(Number(b.allocated), currency)} spent so far — ${money(Number(b.remaining), currency)} left this month.`
+                              : `${money(Number(b.actual), currency)} spent so far. Nothing is planned for this line.`,
+                          }) : undefined}>
                           <div className="flex-1 min-w-0 text-sm truncate">{b.category_name}</div>
                           <div className="text-right min-w-[146px]">
                             <div className="text-sm num">
@@ -318,6 +331,11 @@ export default function Money() {
       {open?.kind === 'tx' && (
         <TransactionDialog householdId={id} accounts={accounts}
           categories={q.categories.data ?? []} onClose={() => setOpen(null)} />
+      )}
+      {open?.kind === 'pay' && (
+        <TransactionDialog householdId={id} accounts={accounts}
+          categories={q.categories.data ?? []} onClose={() => setOpen(null)}
+          preset={{ categoryId: open.categoryId, name: open.name, standing: open.standing }} />
       )}
       {open?.kind === 'budget' && (
         <BudgetDialog rows={budget} currency={currency} onClose={() => setOpen(null)} />

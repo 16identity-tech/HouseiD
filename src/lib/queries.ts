@@ -420,7 +420,7 @@ export async function createItem(input: {
   ownerMemberId: string | null; acquisition: string; acquiredOn: string | null
   price: number | null; condition: string; serial: string | null
   warrantyExpires: string | null; file: File | null
-}) {
+}): Promise<{ itemId: string; photoError: string | null }> {
   const { data, error } = await supabase.from('inventory_items').insert({
     household_id: input.householdId,
     name: input.name,
@@ -450,8 +450,19 @@ export async function createItem(input: {
     })
     fail('Could not record the warranty', wErr)
   }
-  if (input.file) await attachItemPhoto(input.householdId, itemId, input.file)
-  return itemId
+  // The photograph is the one step that reaches outside the database, and it
+  // is the least important part of the record. Losing a whole registration
+  // because a file would not upload is the wrong trade, so the item stands and
+  // the failure is reported instead.
+  let photoError: string | null = null
+  if (input.file) {
+    try {
+      await attachItemPhoto(input.householdId, itemId, input.file)
+    } catch (e) {
+      photoError = e instanceof Error ? e.message : 'The photograph could not be uploaded.'
+    }
+  }
+  return { itemId, photoError }
 }
 
 export async function attachItemPhoto(householdId: string, itemId: string, file: File) {
