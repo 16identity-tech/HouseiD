@@ -15,6 +15,7 @@ export default {
         ink: 'var(--text)',
         muted: 'var(--muted)',
         brand: 'var(--accent)',
+        brand2: 'var(--accent2)',
         data: 'var(--data)',
         ok: 'var(--ok)',
         warn: 'var(--warn)',
@@ -24,7 +25,12 @@ export default {
         sans: ['Satoshi', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         mono: ['DM Mono', 'ui-monospace', 'monospace'],
       },
-      borderRadius: { xl: '12px', lg: '9px' },
+      // Larger, softer corners throughout; the old 12px read as utility software.
+      borderRadius: { '2xl': '24px', xl: '18px', lg: '13px', md: '10px' },
+      keyframes: {
+        sweep: { '0%': { transform: 'translateX(-110%)' }, '100%': { transform: 'translateX(260%)' } },
+      },
+      animation: { sweep: 'sweep 1.15s ease-in-out infinite' },
       fontSize: { '2xs': ['10.5px', '1.3'] },
     },
   },
